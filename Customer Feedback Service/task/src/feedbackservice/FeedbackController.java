@@ -5,6 +5,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.Example;
+import org.springframework.data.domain.ExampleMatcher;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -53,15 +55,25 @@ public class FeedbackController {
 
     @GetMapping("/feedback")
     public ResponseEntity<FeedbackPageResponse> getFeedbacks(@RequestParam(defaultValue = "1") int page,
-                                                     @RequestParam(defaultValue = "10") int perPage) {
+                                                     @RequestParam(defaultValue = "10") int perPage,
+                                                     @RequestParam(required = false) Integer rating,
+                                                     @RequestParam(required = false) String customer,
+                                                     @RequestParam(required = false) String product,
+                                                     @RequestParam(required = false) String vendor) {
 
         if (page < 1) {page = 1;}
-
         if (perPage < 5 || perPage > 20) {perPage = 10;}
+
+        Feedback exampleFeedback = new Feedback(rating, null, customer, product, vendor);
+        ExampleMatcher matcher = ExampleMatcher.matchingAll()
+                .withIgnoreNullValues()
+                .withIgnorePaths("id", "feedback");
+
+        Example<Feedback> example = Example.of(exampleFeedback, matcher);
 
         Pageable pageable = PageRequest.of(page - 1, perPage, Sort.by(Sort.Order.desc("id")));
 
-        Page<Feedback> feedbackPage = repository.findAll(pageable);
+        Page<Feedback> feedbackPage = repository.findAll(example, pageable);
 
         FeedbackPageResponse response = new FeedbackPageResponse(
             feedbackPage.getTotalElements(),
