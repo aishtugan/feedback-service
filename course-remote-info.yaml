@@ -3,7 +3,7 @@ hyperskill_project:
   ide_files: https://hyperskill.org/api/projects/409/additional-files/additional_files.json
   is_template_based: false
   use_ide: true
-update_date: "Thu, 14 May 2026 23:46:17 UTC"
+update_date: "Tue, 19 May 2026 01:24:18 UTC"
 stages:
   - id: 2395
     step: 38846
@@ -13,7 +13,7 @@ stages:
     is_completed: true
   - id: 2397
     step: 38848
-    is_completed: false
+    is_completed: true
   - id: 2398
     step: 38849
     is_completed: false
@@ -352,6 +352,46 @@ topics:
   1:
     - title: Customizing REST responses
       theory_id: 33247
+    - title: Lambda expressions
+      theory_id: 11635
+    - title: Method references
+      theory_id: 3620
+    - title: Functional interfaces
+      theory_id: 11636
+    - title: Standard functional interfaces
+      theory_id: 3623
+    - title: Optional
+      theory_id: 9699
+    - title: Function composition
+      theory_id: 3580
+    - title: Ordering and total order
+      theory_id: 9253
+    - title: Comparator
+      theory_id: 12966
+    - title: Functional data processing with streams
+      theory_id: 3582
+    - title: Stream filtering
+      theory_id: 3578
+    - title: Map and flatMap
+      theory_id: 3568
+    - title: Reduction methods
+      theory_id: 3569
+    - title: Collectors
+      theory_id: 3613
+    - title: Infinite streams
+      theory_id: 10180
+    - title: Taking elements
+      theory_id: 8413
+    - title: Streams of primitives
+      theory_id: 8407
+    - title: Stream pipelines
+      theory_id: 3612
+    - title: Anonymous class
+      theory_id: 11896
+    - title: Default methods
+      theory_id: 11354
+    - title: Comparable
+      theory_id: 14456
   2:
     - title: ApplicationContext
       theory_id: 22062

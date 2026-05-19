@@ -29,8 +29,11 @@ public class FeedbackServiceTests extends SpringTest {
     private static final String mongoUrl = "mongodb://localhost:27017";
     private static final String mongoDatabase = "feedback_db";
     private static final String mongoCollection = "feedback";
+    private static final int defaultPageSize = 10;
+    private static final int minPageSize = 5;
+    private static final int maxPageSize = 20;
     private final Gson gson = new Gson();
-    private final FeedbackItem[] feedbackItems = FeedbackItemMother.createRandomInRange(10, 20);
+    private final FeedbackItem[] feedbackItems = FeedbackItemMother.createRandomInRange(51, 52);
 
     CheckResult testPostFeedback(FeedbackItem[] data) {
         for (var item : data) {
@@ -75,21 +78,39 @@ public class FeedbackServiceTests extends SpringTest {
         return CheckResult.correct();
     }
 
-    CheckResult testGetAllSortedById(FeedbackItem[] data) {
-        var sortedData = Arrays.stream(data)
-                .sorted(Comparator.comparing(FeedbackItem::getId).reversed())
+    CheckResult testGetAllSortedById(FeedbackItem[] data, int page, int size) {
+        var limit = size < minPageSize || size > maxPageSize ? defaultPageSize : size;
+        var offset = page <= 0 ? 0 : (page - 1) * limit;
+        var sortedAndPagedData = Arrays.stream(data).sorted(Comparator.comparing(FeedbackItem::getId).reversed())
+                .skip(offset)
+                .limit(limit)
                 .toList();
 
-        var response = get("/feedback").send();
+        var request = get("/feedback");
+        if (page != 0) {
+            request.addParam("page", String.valueOf(page));
+        }
+        if (size != 0) {
+            request.addParam("perPage", String.valueOf(size));
+        }
+
+        var response = request.send();
         checkStatusCode(response, 200);
 
-        JsonArrayBuilder arrayBuilder = isArray(sortedData.size());
-        for (var item : sortedData) {
+        JsonObjectBuilder rootObjectBuilder = isObject()
+                .value("total_documents", data.length)
+                .value("is_first_page", page < 2)
+                .value("is_last_page", (offset + limit) >= data.length);
+
+        JsonArrayBuilder arrayBuilder = isArray(sortedAndPagedData.size());
+        for (var item : sortedAndPagedData) {
             JsonObjectBuilder objectBuilder = getJsonObjectBuilderFrom(item);
             arrayBuilder = arrayBuilder.item(objectBuilder);
         }
 
-        expect(response.getContent()).asJson().check(arrayBuilder);
+        rootObjectBuilder.value("documents", arrayBuilder);
+
+        expect(response.getContent()).asJson().check(rootObjectBuilder);
 
         return CheckResult.correct();
     }
@@ -121,7 +142,7 @@ public class FeedbackServiceTests extends SpringTest {
 
     private void checkStatusCode(HttpResponse response, int expected) {
         var method = response.getRequest().getMethod();
-        var endpoint = response.getRequest().getEndpoint();
+        var endpoint = response.getRequest().getUri();
         var body = response.getRequest().getContent();
         var actual = response.getStatusCode();
 
@@ -154,7 +175,18 @@ public class FeedbackServiceTests extends SpringTest {
             () -> testPostFeedback(feedbackItems),
             () -> testGetFeedbackById(feedbackItems),
             () -> testNotFoundById(feedbackItems),
-            () -> testGetAllSortedById(feedbackItems),
+            () -> testGetAllSortedById(feedbackItems, 1, 10),
+            () -> testGetAllSortedById(feedbackItems, 1, 0),
+            () -> testGetAllSortedById(feedbackItems, 0, 10),
+            () -> testGetAllSortedById(feedbackItems, 0, 25),
+            () -> testGetAllSortedById(feedbackItems, -1, 0),
+            () -> testGetAllSortedById(feedbackItems, 2, 25),
+            () -> testGetAllSortedById(feedbackItems, -1, 8),
+            () -> testGetAllSortedById(feedbackItems, 3, 4),
+            () -> testGetAllSortedById(feedbackItems, 0, 0),
+            () -> testGetAllSortedById(feedbackItems, 7, 7),
+            () -> testGetAllSortedById(feedbackItems, 8, 7),
+            () -> testGetAllSortedById(feedbackItems, 4, 20),
             () -> testMongoCollection(feedbackItems),
     };
 }
